@@ -1,0 +1,127 @@
+﻿<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Trắc Nghiệm Không Một Mình</title>
+    <style>
+        body { font-family: 'Arial', sans-serif; background: #f4f7f6; display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; }
+        .box { background: white; padding: 30px; border-radius: 15px; box-shadow: 0 5px 20px rgba(0,0,0,0.1); width: 100%; max-width: 450px; text-align: center; }
+        .hidden { display: none; }
+        input { width: 90%; padding: 12px; margin-bottom: 20px; border: 1px solid #ddd; border-radius: 5px; font-size: 16px; }
+        button { background: #6c5ce7; color: white; border: none; padding: 12px 20px; border-radius: 8px; cursor: pointer; font-size: 16px; width: 100%; transition: 0.3s; }
+        button:hover { background: #a29bfe; }
+        .timer { font-size: 24px; color: #e74c3c; font-weight: bold; margin-bottom: 15px; }
+        .opt { background: #f8f9fa; border: 1px solid #eee; padding: 12px; margin: 8px 0; border-radius: 8px; cursor: pointer; text-align: left; }
+        .opt:hover { background: #eef2ff; border-color: #6c5ce7; }
+        #progress { font-size: 14px; color: #888; margin-bottom: 5px; }
+    </style>
+</head>
+<body>
+
+<div class="box">
+    <div id="screen1">
+        <h2 style="color: #6c5ce7;">🎗️ Không Một Mình</h2>
+        <p>Thử thách trách nhiệm sử dụng MXH</p>
+        <input type="text" id="inpName" placeholder="Nhập Họ và Tên của bạn...">
+        <button onclick="batDau()">BẮT ĐẦU THI</button>
+    </div>
+
+    <div id="screen2" class="hidden">
+        <div id="progress">Câu hỏi 1/10</div>
+        <div class="timer">⏱️ <span id="clock">10</span>s</div>
+        <h3 id="qsText">Nội dung câu hỏi?</h3>
+        <div id="ansBox"></div>
+    </div>
+
+    <div id="screen3" class="hidden">
+        <h2 style="color: #2ecc71;">Hoàn thành!</h2>
+        <p id="resText"></p>
+        <p style="font-size: 13px; color: #888;">Kết quả đang được gửi lên máy chủ...</p>
+        <button onclick="location.reload()">Làm lại từ đầu</button>
+    </div>
+</div>
+
+<script>
+    // --- CẤU HÌNH ---
+    const scriptURL = 'https://script.google.com/macros/s/AKfycbzX4c0UxbrXi-QQjVNLogUgWDVfQGEca_H57h9-SKpVcpoOLp1rB1WNrghsyzII8C5LyA/exec'; //
+
+    const dataQS = [
+        { q: "Chiến dịch 'Không một mình' hướng đến mục tiêu gì?", a: ["Cung cấp kỹ năng sống", "Hỗ trợ tâm lý học đường & chống bắt nạt", "Dạy cách dùng Facebook"], c: 1 },
+        { q: "Hành vi nào là đúng đắn khi dùng mạng xã hội?", a: ["Chia sẻ tin chưa rõ nguồn", "Bình luận văn minh, tôn trọng người khác", "Dùng nick ảo để công kích bạn bè"], c: 1 },
+        { q: "Bạn nên làm gì khi thấy bạn mình bị bôi nhọ trên mạng?", a: ["Im lặng để tránh rắc rối", "Báo cáo bài viết và chia sẻ với người lớn", "Vào cãi nhau với người đăng bài"], c: 1 },
+        { q: "Quyền riêng tư trên mạng bao gồm việc gì?", a: ["Cho bạn thân mượn mật khẩu", "Bảo mật thông tin cá nhân của mình và người khác", "Đăng ảnh người khác khi chưa xin phép"], c: 1 },
+        { q: "Mỗi câu hỏi có 10 giây, nếu bạn không chọn thì sao?", a: ["Được tính là đúng", "Bị nhảy câu và không có điểm", "Được làm lại câu đó"], c: 1 },
+        { q: "Tin giả (Fake News) thường có đặc điểm gì?", a: ["Nguồn tin uy tín", "Tiêu đề gây sốc, thiếu xác thực", "Nội dung khách quan"], c: 1 },
+        { q: "Trước khi đăng một trạng thái tiêu cực, bạn nên làm gì?", a: ["Đăng ngay lập tức", "Dừng lại 5 giây để suy nghĩ hậu quả", "Tag tên nhiều người vào"], c: 1 },
+        { q: "Bắt nạt qua mạng có thể để lại hậu quả gì?", a: ["Chỉ là đùa vui không sao", "Gây tổn thương tâm lý nặng nề cho nạn nhân", "Giúp nạn nhân mạnh mẽ hơn"], c: 1 },
+        { q: "Bạn nên làm gì để bảo vệ tài khoản của mình?", a: ["Đặt mật khẩu dễ nhớ như 123456", "Cài đặt xác thực 2 lớp (2FA)", "Công khai mật khẩu trên trang cá nhân"], c: 1 },
+        { q: "Thông điệp 'Không một mình' nhắc nhở chúng ta?", a: ["Hãy tự giải quyết mọi việc", "Luôn có sự hỗ trợ khi bạn gặp khó khăn", "Không nên kết bạn trên mạng"], c: 1 }
+    ];
+
+    let current = 0;
+    let score = 0;
+    let timer;
+    let startTime;
+
+    function batDau() {
+        if(!document.getElementById('inpName').value.trim()) return alert("Nhập tên đã nhé!");
+        startTime = Date.now();
+        document.getElementById('screen1').classList.add('hidden');
+        document.getElementById('screen2').classList.remove('hidden');
+        hienCauHoi();
+    }
+
+    function hienCauHoi() {
+        if(current >= dataQS.length) return ketThuc();
+        
+        document.getElementById('progress').innerText = `Câu hỏi ${current + 1}/10`;
+        const q = dataQS[current];
+        document.getElementById('qsText').innerText = q.q;
+        const box = document.getElementById('ansBox');
+        box.innerHTML = '';
+        
+        q.a.forEach((t, i) => {
+            const div = document.createElement('div');
+            div.className = 'opt';
+            div.innerText = t;
+            div.onclick = () => { if(i === q.c) score++; tiepTheo(); };
+            box.appendChild(div);
+        });
+
+        startClock();
+    }
+
+    function startClock() {
+        let s = 10;
+        document.getElementById('clock').innerText = s;
+        clearInterval(timer);
+        timer = setInterval(() => {
+            s--;
+            document.getElementById('clock').innerText = s;
+            if(s <= 0) tiepTheo();
+        }, 1000);
+    }
+
+    function tiepTheo() {
+        current++;
+        hienCauHoi();
+    }
+
+    function ketThuc() {
+        clearInterval(timer);
+        const tongTG = ((Date.now() - startTime) / 1000).toFixed(2);
+        document.getElementById('screen2').classList.add('hidden');
+        document.getElementById('screen3').classList.remove('hidden');
+        document.getElementById('resText').innerText = `Kết quả: ${score}/10 câu đúng | Thời gian: ${tongTG}s`;
+
+        fetch(scriptURL, {
+            method: 'POST',
+            mode: 'no-cors',
+            body: JSON.stringify({ name: document.getElementById('inpName').value, score: score, time: tongTG })
+        }).then(() => console.log("Đã gửi dữ liệu"));
+    }
+</script>
+
+</body>
+</html>
